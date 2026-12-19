@@ -1,0 +1,157 @@
+# WHATS_NOT_BUILT — TSF-MUSIC-ANDROID Master Checklist
+
+The complete Wave 0–7 build checklist for the native **Kotlin + Jetpack
+Compose + AndroidX Media3** rebuild, mapped file-by-file to the read-only spec
+source of truth: [mua47105-hue/TSF-MUSIC](https://github.com/mua47105-hue/TSF-MUSIC) **v5.3.0**.
+
+**Marking rules (enforced by the nightly audit — no exceptions):**
+
+- `[x]` — real Kotlin code exists in this repo AND a passing test covers it.
+- `[ ]` — everything else: not started, partially stubbed, or untested.
+
+If code exists but its test is missing or failing, the item stays `[ ]`.
+The audit updates this file every run; it only ever commits with `[skip ci]`.
+
+---
+
+## Wave 0 — Android scaffold & CI
+
+- [ ] Gradle Kotlin multi-module scaffold (`settings.gradle.kts`, `gradlew`)
+- [ ] Android app module (Kotlin 2.x, min/target SDK, Compose BOM)
+- [ ] Jetpack Compose tooling wired (Activity, theme, navigation skeleton)
+- [ ] AndroidX Media3 (ExoPlayer) dependency declared
+- [ ] Room + SQLite (FTS5 enabled) dependencies declared
+- [ ] CI green: `./gradlew test` + `./gradlew assembleDebug` run in `android-build.yml` (today it reports "no scaffold" honestly)
+
+## Wave 1 — Multi-source data layer (spec: `src/api/*`)
+
+- [ ] `saavn` source (spec `src/api/saavn.ts`)
+- [ ] `youtube` source incl. cipher cache (spec `src/api/youtube.ts`, `ytCipherCache.ts`, `ytPoToken.tsx`)
+- [ ] `recording` source (spec `src/api/recording.ts`)
+- [ ] `itunes` source (spec `src/api/itunes.ts`)
+- [ ] `music` aggregator (spec `src/api/music.ts`)
+- [ ] `artists` API (spec `src/api/artists.ts`)
+- [ ] `feed` API (spec `src/api/feed.ts`)
+- [ ] LRCLIB lyrics API (spec `src/api/lrclib.ts`)
+- [ ] Timeout-enforcing HTTP client (spec `src/api/fetchWithTimeout.ts`)
+- [ ] Bounded in-memory cache (spec `src/api/boundedMap.ts`)
+- [ ] **Per-source kill-switch isolation** — one dead API must never break the others
+- [ ] **Honest row labels** — every result truthfully states `full song` vs `30 s preview`
+- [ ] Shared types + safety surface (spec `src/types.ts`, `src/safety.ts`)
+
+## Wave 2 — 6-stage search engine (spec: `src/search/*`)
+
+- [ ] Stage pipeline plan/parse (spec `src/search/plan.ts`, `normalize.ts`)
+- [ ] Retrieve (spec `src/search/retrieve.ts`, `prefetch.ts`)
+- [ ] Rank (spec `src/search/rank.ts`, `learn.ts`)
+- [ ] **SymSpell Hinglish typo tolerance** (spec `src/search/lexicon.ts`, `src/ai/core/hindiLexicon.ts`)
+- [ ] Result dedup across sources
+- [ ] **Rescue ladder** when sources fail (spec `src/search/rescue.ts`, `recover.ts`, `seatbelt.ts`)
+- [ ] YouTube append pass (spec `src/search/ytAppend.ts`)
+- [ ] Verify/lyric match via LRCLIB (spec `src/search/verify.ts` + `src/api/lrclib.ts`)
+- [ ] **Closed reason codes** — empty results always state WHY (never silent blank)
+
+## Wave 3 — On-device MINDBEAT engine (spec: `src/ai/*`)
+
+- [ ] MINDBEAT core engine (spec `src/ai/mindbeat.ts` — ~70KB of logic)
+- [ ] Engine orchestration (spec `src/ai/engine.ts`, `generator.ts`)
+- [ ] Core decision layer (spec `src/ai/core/decision.ts`, `bandit.ts`, `priors.ts`)
+- [ ] Core feature layer (spec `src/ai/core/features.ts`, `featureTable.ts`, `similarity.ts`, `bakedKeys.ts`, `constants.ts`)
+- [ ] Core profile + history (spec `src/ai/core/profile.ts`, `historical.ts`, `session.ts`, `time.ts`, `types.ts`)
+- [ ] Core ledger — atomic transactions (spec `src/ai/core/ledger.ts`, `store.ts`, `storeSqlite.ts`, `storeMemory.ts`)
+- [ ] Mood layers (spec `src/ai/core/lyricMood.ts`, `romanizedMood.ts`, `hindiLexicon.ts`)
+- [ ] Surfaces: daylist, mixes, ontherise, playlist, radio, search, shuffle, surpriseMe, weekly (spec `src/ai/surfaces/*`)
+- [ ] Surfaces deps + glue (spec `src/ai/surfaces/deps.ts`)
+- [ ] Features: artistTimeline, concert, decadeRadio, focusPicks, genreExplorer, moodJourney, radar, sessionMemory, smartFolders, tasteDna, wrapped (spec `src/ai/*.ts`)
+- [ ] **Zero backend / zero telemetry** — no network calls except music/lyric source APIs (P0 if violated)
+- [ ] **p95 inference budget ≤150 ms (target ≤4 ms)**, measured on device (spec `tests/ai/perf.test.ts`)
+
+## Wave 4 — Media3 audio engine (spec: `src/player/*`, 27 files)
+
+- [ ] Player provider core (spec `src/player/PlayerProvider.tsx` → Kotlin PlayerManager)
+- [ ] **Real dual-player crossfade** (spec `src/player/crossfade.ts`)
+- [ ] **Native ReplayGain / LoudnessEnhancer** (spec `src/player/replayGain.ts`, `smartVolume.ts`, `volumeBus.ts`)
+- [ ] **Real FFT visualizer on Media3 `AudioProcessor`** (spec `src/player/visualizer.ts`) — pseudo/fake visualizer (spec `PseudoVisualizer.tsx`) is DISHONEST and a P0 if ported
+- [ ] **Stale-URL recovery** (spec `src/player/saavnRescue.ts`)
+- [ ] Offline downloads (spec `src/storage/downloads.ts` + player wiring)
+- [ ] Queue persistence (spec `src/player/queuePersistence.ts`)
+- [ ] Queue optimizer + spread shuffle (spec `src/player/queueOptimizer.ts`, `spreadShuffle.ts`)
+- [ ] Foreground **MediaSessionService** (spec `src/player/service.ts`)
+- [ ] Bookmarks (spec `src/player/bookmarks.ts`)
+- [ ] Singalong / karaoke (spec `src/player/singalong.ts`)
+- [ ] Sleep timer (spec `src/player/sleepTimer.ts`)
+- [ ] Haptics (spec `src/player/haptics.ts`)
+- [ ] Cinema mode (spec `src/player/cinema.ts`)
+- [ ] Focus mode (spec `src/player/focus.ts`)
+- [ ] Prewarm / image prewarm (spec `src/player/prewarm.ts`, `imagePrewarm.ts`)
+- [ ] Playback rate, audio quality, mini model, like batch, track ownership (spec `src/player/playbackRate.ts`, `audioQuality.ts`, `miniModel.ts`, `likeBatch.ts`, `trackOwnership.ts`)
+
+## Wave 5 — Room + SQLite FTS5 storage (spec: `src/storage/*`)
+
+- [ ] Core store + schema (spec `src/storage/store.ts`, `appTables.ts`)
+- [ ] **FTS5 full-text note index** (spec `src/storage/noteIndex.ts`)
+- [ ] Downloads store (spec `src/storage/downloads.ts`)
+- [ ] Library ordering (spec `src/storage/libraryOrder.ts`)
+- [ ] Memory tags (spec `src/storage/memoryTags.ts`)
+- [ ] Meta overrides (spec `src/storage/metaOverrides.ts`)
+- [ ] Song stories (spec `src/storage/songStories.ts`)
+- [ ] **Atomic ledger transactions** — partial writes are a P0 (spec `tests/fix_a_ledger_atomicity.test.ts`)
+
+## Wave 6 — PULSE brutalist Compose UI (spec: `src/screens/*`, `src/theme/*`, `src/components/*`)
+
+Palette `#F4F1EA` paper, `#161513` ink, `#D9FF3D` acid, `#FF4D00` signal.
+Fonts: Archivo Black / Archivo / Space Mono. Zero-radius chrome, hard offset
+shadows, `Palette` artwork tinting, `WindowSizeClass` adaptive layouts.
+
+- [ ] Theme system (spec `src/theme/DynamicThemeProvider.tsx`, `aura.ts`, `dynamic.ts`, `src/theme.ts`)
+- [ ] App shell + navigation (spec `App.tsx`, `src/screens/navigation.ts`)
+- [ ] Screen 1/12 — HomeScreen
+- [ ] Screen 2/12 — SearchScreen
+- [ ] Screen 3/12 — LibraryScreen
+- [ ] Screen 4/12 — PlayerScreen (largest screen, spec 84KB)
+- [ ] Screen 5/12 — CollectionScreen
+- [ ] Screen 6/12 — PlaylistScreen
+- [ ] Screen 7/12 — AIScreen
+- [ ] Screen 8/12 — StatsScreen
+- [ ] Screen 9/12 — TasteScreen
+- [ ] Screen 10/12 — GenreExplorer
+- [ ] Screen 11/12 — MindbeatWireScreen
+- [ ] Screen 12/12 — PremiumScreen
+- [ ] Brutalist design system components (spec `src/components/Brutal.tsx`, `Shelf.tsx`, `TrackRow.tsx`, `TrackMenu.tsx`)
+- [ ] Artwork + Palette tinting + parallax (spec `src/components/Artwork.tsx`, `ParallaxArtwork.tsx`, `RadarChart.tsx`)
+- [ ] Mini player + transitions (spec `src/components/MiniPlayer.tsx`, `CinemaTransition.tsx`, `PressableScale.tsx`)
+- [ ] Onboarding + what's-new dialog (spec `src/components/Onboarding.tsx`, `WhatsNewDialog.tsx`)
+- [ ] SingAlong + Toast + skeletons (spec `src/components/SingAlong.tsx`, `Toast.tsx`, `ScreenSkeleton.tsx`, `ShelfSkeleton.tsx`, `RewindCards.tsx`, `AuraVisualizer.tsx`)
+- [ ] Share cards (spec `src/share/ShareCard.tsx`, `cardSpec.ts`, `share.ts`)
+- [ ] Windowing + perf + stable field (spec `src/ui/windowing.ts`, `src/perf/perf.ts`, `src/hooks/useStableField.ts`)
+
+## Wave 7 — Tests + release verification (spec: `tests/*`)
+
+Every item needs a Kotlin/JUnit equivalent suite passing in CI.
+
+- [ ] Ledger atomicity locks (spec `tests/fix_a_ledger_atomicity.test.ts`)
+- [ ] Relabel + existence locks (spec `tests/fix_a_relabel_locks.test.ts`, `docs_existence_locks.test.ts`)
+- [ ] Network mapping + prewarm locks (spec `tests/fix_b3_*.test.ts`, `fix_b1_b2_locks.test.ts`, `fix_b4_b5_locks.test.ts`)
+- [ ] Fold + D-series locks (spec `tests/fix_d1_fold_fixture.test.ts`, `fix_d_locks.test.ts`, `fix_c_locks.test.ts`)
+- [ ] v520/v521 mock-surface + waveA–D locks (spec `tests/fix_v520_*.test.ts`, `fix_v521_waveA-D.test.ts`)
+- [ ] Wave1 locks: cinema, hermes, image prewarm, prefetch, prewarm (spec `tests/wave1_*_locks.test.ts`)
+- [ ] Wave2 locks: bookmarks, historical, radar, stories (spec `tests/wave2_*_locks.test.ts`)
+- [ ] Wave3 locks: haptics, karaoke, queue, visualizer (spec `tests/wave3_*_locks.test.ts`)
+- [ ] Wave4 locks: artist timeline, decade radio, mood journey, session memory (spec `tests/wave4_*_locks.test.ts`)
+- [ ] Wave5 locks: concert, genre, memory tags (spec `tests/wave5_*_locks.test.ts`)
+- [ ] WaveA–D locks: sqlite indexes, cipher cache, lazy screens, queue persistence, replaygain, genre haptics, hindi lexicon, fts notes, surprise-me, parallax (spec `tests/wave[A-D]_*`, `wave_v510_*`, `wave_v530_spotify_re_locks.test.ts`)
+- [ ] MINDBEAT decision/ledger/profile/session tests (spec `tests/ai/decision.test.ts`, `ledger.test.ts`, `profile.test.ts`, `session.test.ts`)
+- [ ] MINDBEAT search suites: rank, rescue, plan, paging, lexicon, e2e (spec `tests/ai/search_*.test.ts`)
+- [ ] MINDBEAT lock suites: bandit veto, baked features, godmode, hygiene, input stability, instant tap, lyric mood, r4/r8, similarity, singalong, surfaces, weekly, window policy (spec `tests/ai/*_locks.test.ts`)
+- [ ] MINDBEAT playback/library/wrapped/immersion locks (spec `tests/ai/wave1_playback_locks.test.ts`, `wave2_library_locks.test.ts`, `wave3_wrapped_dna_locks.test.ts`, `wave4_immersion_locks.test.ts`)
+- [ ] MINDBEAT perf gate — p95 ≤150 ms budget (spec `tests/ai/perf.test.ts`, `search_perf.test.ts`)
+- [ ] YouTube integration tests (spec `tests/ai/youtube.test.ts`)
+- [ ] Final end-to-end release verification: assembleDebug APK + install + smoke run
+
+---
+
+## Audit Evidence
+
+| Run date (UTC) | Auditor | Result |
+| --- | --- | --- |
+| 2026-12-19 | system setup (initial commit) | Checklist initialized from TSF-MUSIC v5.3.0 tree (147 prod files, 100+ test files). Nothing built yet — every item honestly `[ ]`. |

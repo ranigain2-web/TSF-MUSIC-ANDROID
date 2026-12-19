@@ -1,0 +1,197 @@
+# Autonomous PM + Brutal QA audit — OpenCode + DeepSeek V4.1 Flash @ max effort.
+#
+# Triggers:
+#   - Nightly cron 30 18 * * *  (18:30 UTC = 00:00 IST midnight)
+#   - workflow_dispatch          (manual end-to-end test)
+#   - push to main               (ignoring doc-only files; audit commits also
+#                                 carry [skip ci], so no infinite loops)
+#
+# VERIFIED LIVE against opencode 1.19.6 (binary as the oracle):
+#   - supported flags: --auto, --format json, --print-logs, --log-level,
+#     --model, --title, --variant. NO --standalone and NO --archived flags
+#     exist in this version; --auto + the V1 always-allow permission rules in
+#     opencode.jsonc provide the same non-interactive guarantee.
+#   - NO `#max` model suffix (live error: ProviderModelNotFoundError) — max
+#     reasoning effort is selected with the native `--variant max` flag.
+#   - stdin MUST be closed (`< /dev/null`) or `opencode run` can block on
+#     stdin forever in non-interactive environments (verified live).
+#   - Live end-to-end proof with a dummy key: the request reaches
+#     api.deepseek.com and surfaces the genuine DeepSeek 401 as a JSON
+#     error event with an honest non-zero exit code.
+name: opencode-qa-pm
+
+on:
+  schedule:
+    - cron: "30 18 * * *" # 18:30 UTC = 00:00 IST, every night
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "WHATS_NOT_BUILT.md"
+      - "HANDOFF.md"
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: opencode-qa-pm
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Brutal QA + PM audit (DeepSeek V4.1 Flash @ max)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout (full history so git log -n 15 works)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify gh CLI works with the built-in GITHUB_TOKEN
+        run: |
+          gh --version | head -1
+          gh repo view --json nameWithOwner -q .nameWithOwner
+
+      - name: Ensure issue labels exist (before any run)
+        run: |
+          gh label create --force "P0-blocker" --description "Crash, data loss, honesty violation (fake feature/label), broken core playback, telemetry leak" --color "B60205"
+          gh label create --force "P1-bug" --description "Real broken behavior, workaround may exist" --color "D93F0B"
+          gh label create --force "P2-gap" --description "Spec-parity gap vs TSF-MUSIC v5.3.0 source of truth" --color "FBCA04"
+
+      - name: Clone the read-only spec source of truth (TSF-MUSIC v5.3.0)
+        run: |
+          rm -rf /tmp/tsf-spec
+          git clone --depth 1 https://github.com/mua47105-hue/TSF-MUSIC.git /tmp/tsf-spec
+          test -f /tmp/tsf-spec/package.json
+          echo "spec HEAD: $(git -C /tmp/tsf-spec log -1 --format='%H %s')"
+          python3 -c "import json; print('spec version:', json.load(open('/tmp/tsf-spec/package.json'))['version'])"
+
+      - name: Configure git identity for audit commits
+        run: |
+          git config user.name "opencode-qa-pm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fail loudly if DEEPSEEK_API_KEY secret is missing
+        if: ${{ env.DEEPSEEK_API_KEY == '' }}
+        run: |
+          echo "::error::DEEPSEEK_API_KEY secret is MISSING on this repository."
+          echo "::error::One-line fix: gh secret set DEEPSEEK_API_KEY --repo ${GITHUB_REPOSITORY}"
+          echo "::error::UI path: Settings -> Secrets and variables -> Actions -> New repository secret (name: DEEPSEEK_API_KEY, value: your DeepSeek API key)."
+          echo "::error::Labels were created and the spec was cloned above. The audit itself refuses to run without a real key — never faking a passing run. Aborting by design."
+          exit 1
+
+      - name: Install OpenCode CLI and verify installed flags
+        run: |
+          npm install -g opencode-ai@latest
+          echo "OpenCode version: $(opencode --version)"
+          echo "---- verified 'opencode run' flag set on the installed version ----"
+          opencode run --help
+
+      - name: Run OpenCode audit (non-interactive, auto-approve, JSONL event log)
+        run: |
+          set -o pipefail
+          rm -f /tmp/opencode-events.jsonl /tmp/opencode-stderr.log
+          # VERIFIED non-interactive invocation on opencode 1.19.6:
+          #   --auto            auto-approve all permissions not denied
+          #   --format json     raw JSON events -> JSONL artifact
+          #   --print-logs      runtime logs to stderr (captured below)
+          #   --variant max     DeepSeek reasoning_effort = max
+          #   < /dev/null       MANDATORY: prevents blocking on stdin
+          # No --standalone/--archived flags exist in 1.19.6; --auto + the
+          # always-allow V1 permission rules in opencode.jsonc achieve the
+          # same non-interactive behavior.
+          opencode run \
+            --auto \
+            --format json \
+            --print-logs \
+            --log-level INFO \
+            --title "qa-pm-audit" \
+            --model "deepseek/deepseek-flash" \
+            --variant "max" \
+            "$(cat .github/prompts/qa_pm_audit.md)" \
+            < /dev/null \
+            > /tmp/opencode-events.jsonl 2> /tmp/opencode-stderr.log
+          echo "opencode exit code: $?"
+
+      - name: Backup audit doc changes (loop-safe) — persistent zero-progress-loss rule
+        if: always()
+        run: |
+          git add WHATS_NOT_BUILT.md HANDOFF.md 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No doc changes from this audit — nothing to commit."
+          else
+            git commit -m "audit: doc backup from run ${GITHUB_RUN_ID} [skip ci]"
+            git push
+            echo "Pushed audit doc backup."
+          fi
+
+      - name: Build audit summary
+        if: always()
+        run: |
+          mkdir -p /tmp/audit
+          {
+            echo "# OpenCode QA-PM Audit — $(date -u '+%Y-%m-%d %H:%M:%S') UTC"
+            echo ""
+            echo "- Repository: ${GITHUB_REPOSITORY}"
+            echo "- Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- OpenCode version: $(opencode --version 2>/dev/null || echo 'not installed')"
+            echo "- Event: ${GITHUB_EVENT_NAME}"
+            echo ""
+            echo "## Last 15 commits on main"
+            echo '```'
+            git log -n 15 --stat | head -150
+            echo '```'
+          } > /tmp/audit/audit-summary.md
+          echo "---- OpenCode events JSONL: first 3 + last 5 lines ----"
+          head -3 /tmp/opencode-events.jsonl 2>/dev/null || echo "(no events file)"
+          tail -5 /tmp/opencode-events.jsonl 2>/dev/null || true
+          python3 - <<'PY'
+          import json, os
+          src = "/tmp/opencode-events.jsonl"
+          out = "/tmp/audit/audit-summary.md"
+          if not os.path.exists(src) or os.path.getsize(src) == 0:
+              with open(out, "a") as f:
+                  f.write("\n## OpenCode events\n\n(No JSONL events were produced this run.)\n")
+              raise SystemExit(0)
+          counts, errors = {}, []
+          with open(src) as f:
+              for line in f:
+                  line = line.strip()
+                  if not line:
+                      continue
+                  try:
+                      ev = json.loads(line)
+                  except Exception:
+                      continue
+                  t = ev.get("type") or ev.get("event") or "unknown"
+                  counts[t] = counts.get(t, 0) + 1
+                  txt = json.dumps(ev)
+                  if "error" in txt.lower() and len(errors) < 20:
+                      errors.append(txt[:500])
+          with open(out, "a") as f:
+              f.write("\n## OpenCode event counts\n\n")
+              for k, v in sorted(counts.items(), key=lambda x: -x[1]):
+                  f.write(f"- {k}: {v}\n")
+              if errors:
+                  f.write("\n## Errors observed in events (truncated)\n\n")
+                  for e in errors:
+                      f.write(f"- {e}\n")
+          PY
+
+      - name: Upload OpenCode logs + audit summary artifact (zero progress loss)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-audit-logs
+          retention-days: 90
+          if-no-files-found: warn
+          path: |
+            /tmp/opencode-events.jsonl
+            /tmp/opencode-stderr.log
+            /tmp/audit/audit-summary.md

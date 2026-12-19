@@ -1,0 +1,69 @@
+{
+  // TSF-MUSIC-ANDROID — project-level OpenCode config.
+  //
+  // VERIFIED LIVE against the installed OpenCode CLI v1.19.6 (binary as the
+  // oracle: `opencode debug config`, `opencode models deepseek`, and the
+  // binary's embedded provider catalog):
+  //
+  //   - Provider "deepseek" is BUILT-IN to OpenCode V1.19.6:
+  //       env:    ["DEEPSEEK_API_KEY"]
+  //       package: @ai-sdk/openai-compatible
+  //       baseURL: https://api.deepseek.com   (OpenAI-compatible)
+  //     It activates as soon as DEEPSEEK_API_KEY is present in the
+  //     environment. No custom provider block is needed — and none is used,
+  //     so the binary's own DeepSeek request mappings stay authoritative.
+  //
+  //   - Model id "deepseek-flash" (served by DeepSeek-V4.1-Flash-1214) is in
+  //     the built-in catalog with reasoning effort values
+  //     ["none","low","medium","high","max"] — verified via
+  //     `DEEPSEEK_API_KEY=<key> opencode models deepseek` =>
+  //     deepseek/deepseek-flash, deepseek/deepseek-v4-pro.
+  //
+  //   - Reasoning effort MAX: V1.19.6 has a native `--variant` CLI flag
+  //     ("provider-specific reasoning effort, e.g., high, max"). For
+  //     deepseek-flash the catalog supports effort values incl. "max", and
+  //     the binary maps the selected effort to DeepSeek's `reasoning_effort`
+  //     request parameter (verified in the binary's request mapper:
+  //     reasoningEffort -> reasoning_effort). The workflow therefore runs
+  //     `--model deepseek/deepseek-flash --variant max`. NOTE: the V2-style
+  //     `#max` model selector suffix is NOT accepted by V1.19.6 (live error:
+  //     ProviderModelNotFoundError), so it is deliberately not used here.
+  //     DeepSeek thinking mode for reasoning models is handled natively by
+  //     the built-in provider mapping.
+  //
+  //   - Permissions: OpenCode V1.19.6 REJECTS V2 array-style permission rules
+  //     ("V2 permissions are not supported by OpenCode V1"). This config uses
+  //     the verified V1 `permission` object with allow rules for every tool —
+  //     no `ask` rule remains, so a non-interactive CI run never blocks.
+  //     The workflow also passes `--auto` as a second safety net.
+  //
+  // API key is injected from the GitHub Actions secret DEEPSEEK_API_KEY and is
+  // NEVER committed to this repository.
+  "$schema": "https://opencode.ai/config.json",
+
+  // Default model for every OpenCode run in this project:
+  // DeepSeek V4.1 Flash (served by DeepSeek-V4.1-Flash-1214).
+  // The nightly workflow pins reasoning effort via `--variant max`.
+  "model": "deepseek/deepseek-flash",
+
+  // V1 permission rules (verified schema keys: read/edit/glob/grep/list/bash/
+  // task/webfetch/todowrite/external_directory). Values are "allow" |
+  // "deny" | "ask", or a pattern->effect record for bash. No "ask" below.
+  "permission": {
+    "read": "allow",
+    "edit": "allow",
+    "glob": "allow",
+    "grep": "allow",
+    "list": "allow",
+    "task": "allow",
+    "todowrite": "allow",
+    // Allow every shell command the auditor needs: git, gh, ./gradlew, etc.
+    "bash": {
+      "*": "allow"
+    },
+    // The audit compares this repo against the read-only spec clone at
+    // /tmp/tsf-spec (cloned by the workflow) — read access is required.
+    "external_directory": "allow",
+    "webfetch": "allow"
+  }
+}
