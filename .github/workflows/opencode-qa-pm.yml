@@ -150,58 +150,68 @@ jobs:
             echo "Pushed audit doc backup."
           fi
 
-      - name: Build audit summary
+      # FIX for issue #9 (filed by the 2026-12-19 audit run): this step used
+      # `>` on /tmp/audit/audit-summary.md — the exact path the auditor
+      # writes its deliverable to (prompt Step 8) — silently destroying it
+      # before the artifact upload. The workflow-generated context now goes
+      # to a SEPARATE file (/tmp/audit/run-context.md); the auditor's
+      # summary is never touched, only reported.
+      - name: Build run context (never touches the auditor's summary)
         if: always()
         run: |
           mkdir -p /tmp/audit
           {
-            echo "# OpenCode QA-PM Audit — $(date -u '+%Y-%m-%d %H:%M:%S') UTC"
+            echo "# Run context — ${GITHUB_REPOSITORY} run ${GITHUB_RUN_ID} — $(date -u '+%Y-%m-%d %H:%M:%S') UTC"
             echo ""
-            echo "- Repository: ${GITHUB_REPOSITORY}"
-            echo "- Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-            echo "- OpenCode version: $(opencode --version 2>/dev/null || echo 'not installed')"
             echo "- Event: ${GITHUB_EVENT_NAME}"
+            echo "- OpenCode version: $(opencode --version 2>/dev/null || echo 'not installed')"
             echo ""
             echo "## Last 15 commits on main"
             echo '```'
             git log -n 15 --stat | head -150
             echo '```'
-          } > /tmp/audit/audit-summary.md
+          } > /tmp/audit/run-context.md
           echo "---- OpenCode events JSONL: first 3 + last 5 lines ----"
           head -3 /tmp/opencode-events.jsonl 2>/dev/null || echo "(no events file)"
           tail -5 /tmp/opencode-events.jsonl 2>/dev/null || true
           python3 - <<'PY'
           import json, os
           src = "/tmp/opencode-events.jsonl"
-          out = "/tmp/audit/audit-summary.md"
+          out = "/tmp/audit/run-context.md"
           if not os.path.exists(src) or os.path.getsize(src) == 0:
               with open(out, "a") as f:
                   f.write("\n## OpenCode events\n\n(No JSONL events were produced this run.)\n")
-              raise SystemExit(0)
-          counts, errors = {}, []
-          with open(src) as f:
-              for line in f:
-                  line = line.strip()
-                  if not line:
-                      continue
-                  try:
-                      ev = json.loads(line)
-                  except Exception:
-                      continue
-                  t = ev.get("type") or ev.get("event") or "unknown"
-                  counts[t] = counts.get(t, 0) + 1
-                  txt = json.dumps(ev)
-                  if "error" in txt.lower() and len(errors) < 20:
-                      errors.append(txt[:500])
-          with open(out, "a") as f:
-              f.write("\n## OpenCode event counts\n\n")
-              for k, v in sorted(counts.items(), key=lambda x: -x[1]):
-                  f.write(f"- {k}: {v}\n")
-              if errors:
-                  f.write("\n## Errors observed in events (truncated)\n\n")
-                  for e in errors:
-                      f.write(f"- {e}\n")
+          else:
+              counts, errors = {}, []
+              with open(src) as f:
+                  for line in f:
+                      line = line.strip()
+                      if not line:
+                          continue
+                      try:
+                          ev = json.loads(line)
+                      except Exception:
+                          continue
+                      t = ev.get("type") or ev.get("event") or "unknown"
+                      counts[t] = counts.get(t, 0) + 1
+                      txt = json.dumps(ev)
+                      if "error" in txt.lower() and len(errors) < 20:
+                          errors.append(txt[:500])
+              with open(out, "a") as f:
+                  f.write("\n## OpenCode event counts\n\n")
+                  for k, v in sorted(counts.items(), key=lambda x: -x[1]):
+                      f.write(f"- {k}: {v}\n")
+                  if errors:
+                      f.write("\n## Errors observed in events (truncated)\n\n")
+                      for e in errors:
+                          f.write(f"- {e}\n")
           PY
+          echo "---- auditor summary check ----"
+          if [ -s /tmp/audit/audit-summary.md ]; then
+            echo "Auditor deliverable present and PRESERVED: $(wc -l < /tmp/audit/audit-summary.md) lines in /tmp/audit/audit-summary.md"
+          else
+            echo "::warning::The auditor did not write /tmp/audit/audit-summary.md this run (see /tmp/audit/run-context.md for the event log)."
+          fi
 
       - name: Upload OpenCode logs + audit summary artifact (zero progress loss)
         if: always()
@@ -213,4 +223,4 @@ jobs:
           path: |
             /tmp/opencode-events.jsonl
             /tmp/opencode-stderr.log
-            /tmp/audit/audit-summary.md
+            /tmp/audit/
