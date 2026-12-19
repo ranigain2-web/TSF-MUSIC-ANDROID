@@ -1,54 +1,53 @@
 {
   // TSF-MUSIC-ANDROID — project-level OpenCode config.
   //
-  // VERIFIED LIVE against the installed OpenCode CLI v1.19.6 (binary as the
-  // oracle: `opencode debug config`, `opencode models deepseek`, and the
-  // binary's embedded provider catalog):
+  // AUDIT ENGINE — everything below was verified LIVE on 2026-12-19 against
+  // the installed binary (opencode 1.19.6 — the binary is the oracle):
   //
-  //   - Provider "deepseek" is BUILT-IN to OpenCode V1.19.6:
-  //       env:    ["DEEPSEEK_API_KEY"]
-  //       package: @ai-sdk/openai-compatible
-  //       baseURL: https://api.deepseek.com   (OpenAI-compatible)
-  //     It activates as soon as DEEPSEEK_API_KEY is present in the
-  //     environment. No custom provider block is needed — and none is used,
-  //     so the binary's own DeepSeek request mappings stay authoritative.
+  //   - Model: the OpenCode zen FREE tier — "DeepSeek V4.1 Flash 1214 Free".
+  //       provider/model id : opencode/deepseek-v4.1-flash-free
+  //       release_date      : 2026-12-14   (the "1214")
+  //       cost              : $0 (free) · context 200k · output 32k
+  //       capabilities      : reasoning + tool calls + temperature + images
+  //       endpoint          : https://opencode.ai/inference/openai/v1
+  //     Verified via `opencode models opencode --verbose` (status active,
+  //     variants low/high/max) and a real config-driven run that returned
+  //     reasoning tokens in the JSON event stream at cost 0.
   //
-  //   - Model id "deepseek-flash" (served by DeepSeek-V4.1-Flash-1214) is in
-  //     the built-in catalog with reasoning effort values
-  //     ["none","low","medium","high","max"] — verified via
-  //     `DEEPSEEK_API_KEY=<key> opencode models deepseek` =>
-  //     deepseek/deepseek-flash, deepseek/deepseek-v4-pro.
+  //   - Auth: NO API key is required — the zen free tier runs anonymously
+  //     (verified live: a full run completed with 0 credentials, and again
+  //     with an empty OPENCODE_API_KEY). The GitHub Actions workflow passes
+  //     the optional OPENCODE_API_KEY secret through; when set (from
+  //     https://opencode.ai/console → API keys) the run authenticates for
+  //     better rate limits. Nothing here depends on any DeepSeek API key.
   //
-  //   - Reasoning effort MAX: V1.19.6 has a native `--variant` CLI flag
-  //     ("provider-specific reasoning effort, e.g., high, max"). For
-  //     deepseek-flash the catalog supports effort values incl. "max", and
-  //     the binary maps the selected effort to DeepSeek's `reasoning_effort`
-  //     request parameter (verified in the binary's request mapper:
-  //     reasoningEffort -> reasoning_effort). The workflow therefore runs
-  //     `--model deepseek/deepseek-flash --variant max`. NOTE: the V2-style
-  //     `#max` model selector suffix is NOT accepted by V1.19.6 (live error:
-  //     ProviderModelNotFoundError), so it is deliberately not used here.
-  //     DeepSeek thinking mode for reasoning models is handled natively by
-  //     the built-in provider mapping.
+  //   - Reasoning effort MAX: the `provider/model#variant` string below is
+  //     parsed by this binary into {model, variant: "max"}. The CLI
+  //     `-m/--model` flag does NOT accept the `#variant` suffix (live error:
+  //     ProviderModelNotFoundError), so the workflow passes
+  //     `--model opencode/deepseek-v4.1-flash-free --variant max` instead.
   //
-  //   - Permissions: OpenCode V1.19.6 REJECTS V2 array-style permission rules
-  //     ("V2 permissions are not supported by OpenCode V1"). This config uses
-  //     the verified V1 `permission` object with allow rules for every tool —
-  //     no `ask` rule remains, so a non-interactive CI run never blocks.
-  //     The workflow also passes `--auto` as a second safety net.
+  //   - Permissions: this binary is OpenCode V1 (1.19.6) and REJECTS V2
+  //     array-style `permissions` rules (live error: "V2 permissions are not
+  //     supported by OpenCode V1"). The V1 `permission` object below is the
+  //     verified form: every tool allow, zero `ask` rules (a non-interactive
+  //     CI run never blocks), plus hard denies for history-destroying git
+  //     commands. Rules are pattern-matched, last matching rule wins.
+  //     `external_directory: allow` is required so the auditor can read the
+  //     spec clone at /tmp/tsf-spec (outside this repo).
   //
-  // API key is injected from the GitHub Actions secret DEEPSEEK_API_KEY and is
-  // NEVER committed to this repository.
+  //   - `share: "disabled"` — sessions from this unattended system may never
+  //     be shared to the public opencode share service.
   "$schema": "https://opencode.ai/config.json",
 
   // Default model for every OpenCode run in this project:
-  // DeepSeek V4.1 Flash (served by DeepSeek-V4.1-Flash-1214).
-  // The nightly workflow pins reasoning effort via `--variant max`.
-  "model": "deepseek/deepseek-flash",
+  // free zen DeepSeek V4.1 Flash 1214 at max reasoning effort.
+  "model": "opencode/deepseek-v4.1-flash-free#max",
 
-  // V1 permission rules (verified schema keys: read/edit/glob/grep/list/bash/
-  // task/webfetch/todowrite/external_directory). Values are "allow" |
-  // "deny" | "ask", or a pattern->effect record for bash. No "ask" below.
+  "share": "disabled",
+
+  // V1 permission rules (verified keys: read/edit/glob/grep/list/bash/task/
+  // todowrite/webfetch/external_directory). No "ask" rule exists below.
   "permission": {
     "read": "allow",
     "edit": "allow",
@@ -57,13 +56,20 @@
     "list": "allow",
     "task": "allow",
     "todowrite": "allow",
-    // Allow every shell command the auditor needs: git, gh, ./gradlew, etc.
-    "bash": {
-      "*": "allow"
-    },
-    // The audit compares this repo against the read-only spec clone at
-    // /tmp/tsf-spec (cloned by the workflow) — read access is required.
+    "webfetch": "allow",
+    // /tmp/tsf-spec (the spec source of truth) lives outside this repo —
+    // required for the module-by-module spec parity audit.
     "external_directory": "allow",
-    "webfetch": "allow"
+    // Allow every shell command the auditor needs (git, gh, ./gradlew),
+    // but never allow remote history to be rewritten. Last match wins.
+    "bash": {
+      "*": "allow",
+      "git push --force*": "deny",
+      "git push -f*": "deny",
+      "git filter-branch*": "deny",
+      "git commit --amend*": "deny",
+      "git rebase*": "deny",
+      "git reset --hard*": "deny"
+    }
   }
 }

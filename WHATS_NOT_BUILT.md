@@ -155,3 +155,4 @@ Every item needs a Kotlin/JUnit equivalent suite passing in CI.
 | Run date (UTC) | Auditor | Result |
 | --- | --- | --- |
 | 2026-12-19 | system setup (initial commit) | Checklist initialized from TSF-MUSIC v5.3.0 tree (147 prod files, 100+ test files). Nothing built yet — every item honestly `[ ]`. |
+| 2026-12-19 | system setup round 2 (engine migration) | Audit engine switched to the free OpenCode zen model `opencode/deepseek-v4.1-flash-free` (DeepSeek V4.1 Flash 1214, release 2026-12-14) @ max reasoning — live-verified anonymous run, cost 0, reasoning tokens confirmed. The `DEEPSEEK_API_KEY` gate that failed runs 50504481698 / 50504592511 is deleted; no key is required. Nothing built yet — every item still honestly `[ ]`. |

@@ -1,23 +1,34 @@
-# Autonomous PM + Brutal QA audit — OpenCode + DeepSeek V4.1 Flash @ max effort.
+# Autonomous PM + Brutal QA audit — powered by the FREE OpenCode zen model
+# "DeepSeek V4.1 Flash 1214 Free" (opencode/deepseek-v4.1-flash-free) at MAX
+# reasoning effort. No paid API, no required secret, zero cost per run.
 #
 # Triggers:
 #   - Nightly cron 30 18 * * *  (18:30 UTC = 00:00 IST midnight)
 #   - workflow_dispatch          (manual end-to-end test)
-#   - push to main               (ignoring doc-only files; audit commits also
-#                                 carry [skip ci], so no infinite loops)
+#   - push to main               (doc-only paths ignored; audit commits also
+#                                 carry [skip ci] — no infinite loops)
 #
-# VERIFIED LIVE against opencode 1.19.6 (binary as the oracle):
-#   - supported flags: --auto, --format json, --print-logs, --log-level,
-#     --model, --title, --variant. NO --standalone and NO --archived flags
-#     exist in this version; --auto + the V1 always-allow permission rules in
-#     opencode.jsonc provide the same non-interactive guarantee.
-#   - NO `#max` model suffix (live error: ProviderModelNotFoundError) — max
-#     reasoning effort is selected with the native `--variant max` flag.
-#   - stdin MUST be closed (`< /dev/null`) or `opencode run` can block on
-#     stdin forever in non-interactive environments (verified live).
-#   - Live end-to-end proof with a dummy key: the request reaches
-#     api.deepseek.com and surfaces the genuine DeepSeek 401 as a JSON
-#     error event with an honest non-zero exit code.
+# VERIFIED LIVE against the installed binary opencode 1.19.6 (the binary is
+# the oracle — every claim below was reproduced before being written):
+#   - `opencode models opencode --verbose` => model "DeepSeek V4.1 Flash 1214
+#     Free", release_date 2026-12-14, cost 0/0/0, context 200k, output 32k,
+#     reasoning: true, variants {low, high, max} each mapping to
+#     reasoningEffort. A live run with `--variant max` produced reasoning
+#     tokens in the JSON event stream and cost 0.
+#   - The free tier runs WITHOUT any API key (verified live with 0
+#     credentials, and again with an EMPTY OPENCODE_API_KEY). The optional
+#     OPENCODE_API_KEY secret only upgrades rate limits — it is NEVER a
+#     gate; this workflow must run and report honestly either way.
+#   - `#max` suffix works inside opencode.jsonc but NOT on the -m flag
+#     (ProviderModelNotFoundError) → the CLI form is `--variant max`.
+#   - V2 array `permissions` are REJECTED by this V1 binary ("V2 permissions
+#     are not supported by OpenCode V1") → opencode.jsonc uses the V1
+#     `permission` object (all allow, no `ask`).
+#   - stdin MUST be closed (`< /dev/null`) or `opencode run` can block
+#     forever in non-interactive environments.
+#   - The prompt is passed as the positional message (`"$(cat …)"`); the
+#     `-f` flag only ATTACHES a file and errors "You must provide a message
+#     or a command" when used alone (live-verified).
 name: opencode-qa-pm
 
 on:
@@ -41,11 +52,14 @@ concurrency:
 
 jobs:
   audit:
-    name: Brutal QA + PM audit (DeepSeek V4.1 Flash @ max)
+    name: Brutal QA + PM audit (OpenCode zen DeepSeek V4.1 Flash 1214 Free @ max)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      # OPTIONAL — never a gate. Unset/empty => anonymous zen free tier
+      # (live-verified working). Set => authenticated rate limits (key from
+      # https://opencode.ai/console → API keys).
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout (full history so git log -n 15 works)
@@ -77,25 +91,24 @@ jobs:
           git config user.name "opencode-qa-pm-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Fail loudly if DEEPSEEK_API_KEY secret is missing
-        if: ${{ env.DEEPSEEK_API_KEY == '' }}
+      - name: Report audit-engine auth mode (informational — never a gate)
         run: |
-          echo "::error::DEEPSEEK_API_KEY secret is MISSING on this repository."
-          echo "::error::One-line fix: gh secret set DEEPSEEK_API_KEY --repo ${GITHUB_REPOSITORY}"
-          echo "::error::UI path: Settings -> Secrets and variables -> Actions -> New repository secret (name: DEEPSEEK_API_KEY, value: your DeepSeek API key)."
-          echo "::error::Labels were created and the spec was cloned above. The audit itself refuses to run without a real key — never faking a passing run. Aborting by design."
-          exit 1
+          if [ -n "${OPENCODE_API_KEY}" ]; then
+            echo "Audit engine: OpenCode zen AUTHENTICATED (OPENCODE_API_KEY secret is set) — free model, better rate limits."
+          else
+            echo "::notice::Audit engine: OpenCode zen ANONYMOUS free tier (no OPENCODE_API_KEY secret) — live-verified working, zero cost."
+            echo "::notice::If nightly runs ever hit anonymous rate limits, add the secret: gh secret set OPENCODE_API_KEY --repo ${GITHUB_REPOSITORY} (create the key at https://opencode.ai/console)."
+          fi
 
-      - name: Install OpenCode CLI and verify installed flags
+      - name: Install OpenCode CLI (pinned to the verified version)
         run: |
-          npm install -g opencode-ai@latest
+          npm install -g opencode-ai@1.19.6
           echo "OpenCode version: $(opencode --version)"
-          echo "---- verified 'opencode run' flag set on the installed version ----"
-          opencode run --help
+          opencode run --help | sed -n '1,45p'
 
       - name: Run OpenCode audit (non-interactive, auto-approve, JSONL event log)
         run: |
-          set -o pipefail
+          set +e
           rm -f /tmp/opencode-events.jsonl /tmp/opencode-stderr.log
           # VERIFIED non-interactive invocation on opencode 1.19.6:
           #   --auto            auto-approve all permissions not denied
@@ -103,21 +116,27 @@ jobs:
           #   --print-logs      runtime logs to stderr (captured below)
           #   --variant max     DeepSeek reasoning_effort = max
           #   < /dev/null       MANDATORY: prevents blocking on stdin
-          # No --standalone/--archived flags exist in 1.19.6; --auto + the
-          # always-allow V1 permission rules in opencode.jsonc achieve the
-          # same non-interactive behavior.
+          # The prompt is the positional message; `-f` alone fails with
+          # "You must provide a message or a command" (live-verified).
           opencode run \
             --auto \
             --format json \
             --print-logs \
             --log-level INFO \
             --title "qa-pm-audit" \
-            --model "deepseek/deepseek-flash" \
+            --model "opencode/deepseek-v4.1-flash-free" \
             --variant "max" \
             "$(cat .github/prompts/qa_pm_audit.md)" \
             < /dev/null \
             > /tmp/opencode-events.jsonl 2> /tmp/opencode-stderr.log
-          echo "opencode exit code: $?"
+          code=$?
+          echo "opencode exit code: ${code}"
+          echo "---- last 20 lines of opencode stderr ----"
+          tail -20 /tmp/opencode-stderr.log || true
+          if [ "${code}" -ne 0 ]; then
+            echo "::error::opencode run FAILED (exit ${code}) — never faking success. Full JSONL events + stderr are in the 'opencode-audit-logs' artifact."
+            exit "${code}"
+          fi
 
       - name: Backup audit doc changes (loop-safe) — persistent zero-progress-loss rule
         if: always()

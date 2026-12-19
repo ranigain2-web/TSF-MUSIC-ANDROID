@@ -36,8 +36,8 @@ PM + QA loop that runs every night and cannot be lied to.
 | Piece | File | Behavior |
 | --- | --- | --- |
 | Brutal audit brain | `.github/prompts/qa_pm_audit.md` | Prompt executed by OpenCode on every run |
-| OpenCode config | `opencode.jsonc` | DeepSeek V4.1 Flash (`deepseek-flash`) @ `max` reasoning effort, thinking enabled, always-allow permissions (no `ask` rules), non-interactive safe |
-| Night audit workflow | `.github/workflows/opencode-qa-pm.yml` | Cron `30 18 * * *` (00:00 IST nightly) + `workflow_dispatch` + push to `main` (doc-only and `[skip ci]` commits ignored). Fails loudly if `DEEPSEEK_API_KEY` is missing. Uploads the full OpenCode JSONL event log + audit summary as a 90-day artifact on every run, success or failure |
+| OpenCode config | `opencode.jsonc` | **Free OpenCode zen model** DeepSeek V4.1 Flash 1214 (`opencode/deepseek-v4.1-flash-free`) @ `max` reasoning effort, always-allow V1 permissions (no `ask` rules), non-interactive safe |
+| Night audit workflow | `.github/workflows/opencode-qa-pm.yml` | Cron `30 18 * * *` (00:00 IST nightly) + `workflow_dispatch` + push to `main` (doc-only and `[skip ci]` commits ignored). Runs on the zen **free tier — no API key required**; the optional `OPENCODE_API_KEY` secret only upgrades rate limits. Uploads the full OpenCode JSONL event log + audit summary as a 90-day artifact on every run, success or failure |
 | Android build workflow | `.github/workflows/android-build.yml` | Real `./gradlew test` + `assembleDebug` + APK artifact the moment the scaffold exists; reports "no scaffold yet" honestly until then |
 | Master checklist | `WHATS_NOT_BUILT.md` | `[x]` only with real code + passing tests — the audit enforces this |
 | Session handoff | `HANDOFF.md` | 5-part state for ~2h builder sessions |
@@ -51,40 +51,42 @@ comment citing the commit SHA); and pushes doc updates with `[skip ci]`.
 
 ## One-time setup
 
-The audit needs a DeepSeek API key as a repository secret (never committed):
+**None required.** The audit runs on the OpenCode zen **free tier** and needs
+no API key — the free model (`DeepSeek V4.1 Flash 1214 Free`) was
+live-verified to run anonymously at zero cost. The first real audit starts
+on the next push to `main` or at 00:00 IST, whichever comes first.
+
+Optional (only if anonymous free-tier rate limits ever bite): add the
+`OPENCODE_API_KEY` repository secret (never committed):
 
 ```bash
-gh secret set DEEPSEEK_API_KEY --repo <OWNER>/TSF-MUSIC-ANDROID
-# paste your DeepSeek API key when prompted
+gh secret set OPENCODE_API_KEY --repo <OWNER>/TSF-MUSIC-ANDROID
+# paste an API key created at https://opencode.ai/console (API keys)
 ```
-
-or via UI: Settings → Secrets and variables → Actions → New repository
-secret → name `DEEPSEEK_API_KEY`.
 
 ## Verified toolchain notes
 
-- OpenCode CLI is installed with `npm install -g opencode-ai@latest`
-  (verified version printed in every run log).
+- OpenCode CLI is pinned with `npm install -g opencode-ai@1.19.6` (the exact
+  version every flag below was verified against; version printed in every
+  run log).
+- The audit engine is the **free OpenCode zen model**
+  `opencode/deepseek-v4.1-flash-free` — "DeepSeek V4.1 Flash 1214 Free"
+  (`release_date` 2026-12-14), cost 0, 200k context / 32k output,
+  reasoning-capable, verified via `opencode models opencode --verbose` and a
+  live run that returned reasoning tokens in the JSON event stream at cost 0.
+  No API key is required (live-verified with 0 credentials and again with an
+  empty `OPENCODE_API_KEY`).
 - The VERIFIED non-interactive invocation on opencode 1.19.6 is:
-  `opencode run --auto --format json --print-logs --model "deepseek/deepseek-flash" --variant "max" "<prompt>" < /dev/null`.
-  Three hard-won details, all verified live:
+  `opencode run --auto --format json --print-logs --model "opencode/deepseek-v4.1-flash-free" --variant "max" "<prompt>" < /dev/null`.
+  Hard-won details, all verified live:
   - This version has **no** `--standalone` / `--archived` flags — `--auto` plus
     the always-allow V1 `permission` rules in `opencode.jsonc` provide the
     same guarantee. V2-style array permission rules are rejected by this
     binary ("V2 permissions are not supported by OpenCode V1").
-  - The `#max` model-suffix syntax is rejected (ProviderModelNotFoundError);
-    max reasoning effort is selected with the native `--variant max` flag,
-    which the binary maps to DeepSeek's `reasoning_effort` request parameter.
+  - The `#max` model-suffix is valid inside `opencode.jsonc` but rejected on
+    the `-m` flag (ProviderModelNotFoundError); max reasoning effort on the
+    CLI is selected with the native `--variant max` flag.
+  - The prompt must be the positional message; `-f` only **attaches** a file
+    and errors with "You must provide a message or a command" when used alone.
   - stdin must be closed (`< /dev/null`) or `opencode run` can block forever
     in non-interactive environments.
-- Model id `deepseek-flash` (served by DeepSeek-V4.1-Flash-1214) is built in
-  to OpenCode's provider catalog: provider `deepseek`, env
-  `DEEPSEEK_API_KEY`, package `@ai-sdk/openai-compatible`, endpoint
-  `https://api.deepseek.com` — verified via `opencode models deepseek` and the
-  binary's embedded catalog. Reasoning effort values for this model include
-  `max` (official levels: low / high / max per https://api-docs.deepseek.com).
-- Live chain proof (dummy key): the audit command reaches `api.deepseek.com`
-  and surfaces the genuine DeepSeek `401 Authentication Fails` as a JSON
-  error event in the JSONL log, with an honest non-zero exit code — the run
-  never fakes success. A full HTTP 200 + reasoning test happens automatically
-  once the `DEEPSEEK_API_KEY` secret is set.

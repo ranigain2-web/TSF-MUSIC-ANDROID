@@ -17,4 +17,6 @@ Binding rules:
 5. **Respect the spec.** `/tmp/tsf-spec` is read-only; compare against it, and
    never copy React/TS code verbatim — this repo is Kotlin/Compose/Media3.
 6. **Never commit secrets.** API keys come from environment variables
-   (`DEEPSEEK_API_KEY`, `GH_TOKEN`) that are never written to disk or logs.
+   (`OPENCODE_API_KEY` is optional — the zen free tier runs anonymously;
+   `GH_TOKEN` is pre-authenticated by CI) that are never written to disk
+   or logs.
