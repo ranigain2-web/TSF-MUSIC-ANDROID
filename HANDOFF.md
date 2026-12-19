@@ -16,8 +16,9 @@ are closed by design: the gate is deleted; the optional
 
 First full audit (2026-12-19T15:49Z): confirmed the repo is docs/workflows
 only — 0 Kotlin/Gradle files, no `gradlew`, all 104 checklist items `[ ]`.
-Opened P2-gap issues #1–#8 (one per Wave 0–7); #1 (Wave 0 scaffold) is the
-unblocker. Nothing was marked `[x]`.
+Opened P2-gap issues #1–#8 (one per Wave 0–7) and P1-bug #9 (workflow
+overwrites the auditor summary at `/tmp/audit/audit-summary.md`); #1
+(Wave 0 scaffold) is the unblocker. Nothing was marked `[x]`.
 
 ## Build/Test Status
 
