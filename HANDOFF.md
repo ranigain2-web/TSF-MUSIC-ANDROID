@@ -20,16 +20,26 @@ Opened P2-gap issues #1–#8 (one per Wave 0–7) and P1-bug #9 (workflow
 overwrites the auditor summary at `/tmp/audit/audit-summary.md`); #1
 (Wave 0 scaffold) is the unblocker. Nothing was marked `[x]`.
 
+Second audit (2026-12-19T15:57Z): ground truth unchanged — 9 tracked files,
+0 `.kt/.kts/.gradle`, no `gradlew`, all 104 items still `[ ]`. Verified the
+P1-bug #9 fix in commit `4ee7d72`: `opencode-qa-pm.yml` now writes its run
+context to `/tmp/audit/run-context.md` (lines 159–208), only reads/checks
+`/tmp/audit/audit-summary.md` (lines 210–214), and uploads the whole
+`/tmp/audit/` directory (lines 223–226) — posted a verification comment on
+#9 (auto-closed by the `fix #9` commit). No new issues created or closed.
+
 ## Build/Test Status
 
 - `./gradlew test` — NOT RUNNABLE YET: no Android scaffold (no `gradlew`,
   verified 2026-12-19T15:49Z).
 - `./gradlew assembleDebug` — NOT RUNNABLE YET.
-- `android-build.yml` — active on every push/PR; run 50506859394 passed
-  only via the honest "Android scaffold NOT created yet" warning path.
+- `android-build.yml` — active on every push/PR; run 50507680902 (head
+  `4ee7d72`) passed only via the honest "Android scaffold NOT created yet"
+  warning path (log-verified).
 - `opencode-qa-pm.yml` — active nightly (00:00 IST) + on push + manual;
-  runs keyless on the zen free tier. First full audit completed
-  2026-12-19 (results above).
+  runs keyless on the zen free tier. First full audit 50506859409 completed
+  2026-12-19; second audit run 50507680935 is the first on the #9-fixed
+  workflow (head `4ee7d72`).
 
 ## Open Blockers
 
@@ -50,4 +60,4 @@ Then close issue #1 and mark Wave 0 items `[x]` only after the CI build passes.
 
 ## Last Updated UTC
 
-2026-12-19T15:49:00Z
+2026-12-19T15:57:00Z
