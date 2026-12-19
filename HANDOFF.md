@@ -14,32 +14,39 @@ confirmed). The two earlier run failures (missing `DEEPSEEK_API_KEY` gate)
 are closed by design: the gate is deleted; the optional
 `OPENCODE_API_KEY` secret only upgrades rate limits.
 
+First full audit (2026-12-19T15:49Z): confirmed the repo is docs/workflows
+only — 0 Kotlin/Gradle files, no `gradlew`, all 104 checklist items `[ ]`.
+Opened P2-gap issues #1–#8 (one per Wave 0–7); #1 (Wave 0 scaffold) is the
+unblocker. Nothing was marked `[x]`.
+
 ## Build/Test Status
 
-- `./gradlew test` — NOT RUNNABLE YET: no Android scaffold (no `gradlew`).
+- `./gradlew test` — NOT RUNNABLE YET: no Android scaffold (no `gradlew`,
+  verified 2026-12-19T15:49Z).
 - `./gradlew assembleDebug` — NOT RUNNABLE YET.
-- `android-build.yml` — active on every push/PR; currently reports
-  "Android scaffold NOT created yet" honestly and passes with a warning.
+- `android-build.yml` — active on every push/PR; run 50506859394 passed
+  only via the honest "Android scaffold NOT created yet" warning path.
 - `opencode-qa-pm.yml` — active nightly (00:00 IST) + on push + manual;
-  runs keyless on the zen free tier. First full real audit pending after
-  this commit lands.
+  runs keyless on the zen free tier. First full audit completed
+  2026-12-19 (results above).
 
 ## Open Blockers
 
-- No Android project exists yet — Wave 0 (Gradle scaffold) is the first build task.
+- No Android project exists yet — Wave 0 (Gradle scaffold) is the first build task (issue #1).
+- Spec-parity gaps tracked as P2-gap issues #1–#8 (Waves 0–7), matching `WHATS_NOT_BUILT.md`.
 - Watch for anonymous free-tier rate limits on very long audit sessions;
   if they ever bite, set the optional `OPENCODE_API_KEY` repo secret
   (create the key at https://opencode.ai/console).
 
 ## Exact Next Task
 
-Build **Wave 0** from `WHATS_NOT_BUILT.md`:
+Build **Wave 0** from `WHATS_NOT_BUILT.md` (issue #1):
 create the Gradle Kotlin DSL Android scaffold (`settings.gradle.kts`,
 `build.gradle.kts`, `gradlew`, app module with Compose + Media3 + Room deps)
 so `android-build.yml` flips from "no scaffold" to a real
 `./gradlew test` + `./gradlew assembleDebug` run.
-Then mark Wave 0 items `[x]` only after the CI build passes.
+Then close issue #1 and mark Wave 0 items `[x]` only after the CI build passes.
 
 ## Last Updated UTC
 
-2026-12-19T15:45:00Z
+2026-12-19T15:49:00Z
