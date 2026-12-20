@@ -35,18 +35,35 @@ log re-verified as passing only via the honest "scaffold NOT created yet"
 warning. #9 fix still intact. No new issues created or closed — #1–#8
 remain open and accurate.
 
+Fourth audit (2026-12-20T21:52Z): HEAD `6c74142` (round-3 audit commit; no
+code commits since). Ground truth unchanged — 9 tracked files, 0
+`.kt/.kts/.gradle`, no `gradlew`, all 104 items still `[ ]`. Spec
+`/tmp/tsf-spec` v5.3.0 at HEAD `b2537e3` re-measured: 156 src files, 94
+test files (90 `*.test.ts`), 25 files in `src/player` (not 27), 12 screens;
+all spec files referenced by the checklist exist. Corrected those two stale
+counts in `WHATS_NOT_BUILT.md` (Wave 4 heading 27→25; annotated the
+bootstrap row's unverified "147 prod / 100+" estimate with 156/94).
+`android-build` has no run for the audit commits because pushes made with
+`GITHUB_TOKEN` do not trigger new workflow runs (documented GitHub
+no-recursion behavior); latest real run is still 50507680902 (head
+`4ee7d72`). No issues created or closed — #1–#8 remain open, #9 stays
+closed/verified.
+
 ## Build/Test Status
 
 - `./gradlew test` — NOT RUNNABLE YET: no Android scaffold (no `gradlew`,
-  verified 2026-12-19T15:49Z).
+  verified 2026-12-20T21:52Z).
 - `./gradlew assembleDebug` — NOT RUNNABLE YET.
-- `android-build.yml` — active on every push/PR; run 50507680902 (head
-  `4ee7d72`) passed only via the honest "Android scaffold NOT created yet"
-  warning path (log-verified).
+- `android-build.yml` — active on every push/PR; latest real run 50507680902
+  (head `4ee7d72`) passed only via the honest "Android scaffold NOT created
+  yet" warning path (log-verified). No run exists for the round-2/3/4 audit
+  commits (`253e208`, `6c74142`, this run) because pushes made with
+  `GITHUB_TOKEN` do not trigger new workflow runs (documented GitHub
+  no-recursion behavior); the audit workflow also `paths-ignore`s its own
+  doc-only commits.
 - `opencode-qa-pm.yml` — active nightly (00:00 IST) + on push + manual;
   runs keyless on the zen free tier. First full audit 50506859409 completed
-  2026-12-19; second audit run 50507680935 is the first on the #9-fixed
-  workflow (head `4ee7d72`).
+  2026-12-19; round 4 is run 50684548234 (head `6c74142`).
 
 ## Open Blockers
 
@@ -67,4 +84,4 @@ Then close issue #1 and mark Wave 0 items `[x]` only after the CI build passes.
 
 ## Last Updated UTC
 
-2026-12-19T21:34:00Z
+2026-12-20T21:52:00Z
