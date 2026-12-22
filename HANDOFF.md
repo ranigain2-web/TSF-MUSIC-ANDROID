@@ -49,10 +49,26 @@ no-recursion behavior); latest real run is still 50507680902 (head
 `4ee7d72`). No issues created or closed — #1–#8 remain open, #9 stays
 closed/verified.
 
+Fifth audit (2026-12-22T00:57Z): HEAD `cc25ead` (round-4 audit commit; no
+code commits since). Ground truth unchanged — 9 tracked files, 0
+`.kt/.kts/.gradle`, no `gradlew`, all 104 items still `[ ]`. Spec
+`/tmp/tsf-spec` v5.3.0 at HEAD `27bdc1f` re-measured: 156 src files, 94
+test files, 25 files in `src/player`, 12 screens + `navigation.ts`; every
+spec file referenced by the checklist exists. `opencode-qa-pm` run
+50684548234 (round 4, head `6c74142`) completed success; round 5 is run
+50939625303. Latest real `android-build` run is still 50507680902 (head
+`4ee7d72`, honest "no scaffold" warning path); audit doc commits pushed
+with `GITHUB_TOKEN` do not trigger new workflow runs. P1-bug #9 fix still
+intact in `opencode-qa-pm.yml` (run context → `/tmp/audit/run-context.md`,
+auditor summary only read/preserved, whole `/tmp/audit/` uploaded). Labels
+P0-blocker/P1-bug/P2-gap all exist. Lie-hunt grep: 0 app-code hits (no app
+code exists). No issues created or closed — #1–#8 remain open and accurate;
+#9 remains closed and verified.
+
 ## Build/Test Status
 
 - `./gradlew test` — NOT RUNNABLE YET: no Android scaffold (no `gradlew`,
-  verified 2026-12-20T21:52Z).
+  verified 2026-12-22T00:57Z).
 - `./gradlew assembleDebug` — NOT RUNNABLE YET.
 - `android-build.yml` — active on every push/PR; latest real run 50507680902
   (head `4ee7d72`) passed only via the honest "Android scaffold NOT created
@@ -63,7 +79,8 @@ closed/verified.
   doc-only commits.
 - `opencode-qa-pm.yml` — active nightly (00:00 IST) + on push + manual;
   runs keyless on the zen free tier. First full audit 50506859409 completed
-  2026-12-19; round 4 is run 50684548234 (head `6c74142`).
+  2026-12-19; round 4 50684548234 completed success (head `6c74142`); round
+  5 is run 50939625303 (head `cc25ead`).
 
 ## Open Blockers
 
@@ -84,4 +101,4 @@ Then close issue #1 and mark Wave 0 items `[x]` only after the CI build passes.
 
 ## Last Updated UTC
 
-2026-12-20T21:52:00Z
+2026-12-22T00:57:00Z
