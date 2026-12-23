@@ -84,10 +84,29 @@ remains closed and verified. No issues created or closed — #1–#8 remain
 open. Added a clarifying comment on #5 correcting its stale "27 files in
 src/player" to the measured 25.
 
+Seventh audit (2026-12-23T23:23Z): HEAD `2ddf1ad` (round-6 audit commit; no
+code commits since). Ground truth unchanged — 9 tracked files, 0
+`.kt/.kts/.gradle`, no `gradlew`, all 104 items still `[ ]` (0 `[x]`). Spec
+`/tmp/tsf-spec` v5.3.0 at HEAD `27bdc1f` re-measured: 156 src files, 94 test
+files (90 `*.test.ts`), 25 files in `src/player`, 12 screens + `navigation.ts`;
+all 72 concrete spec paths referenced by this checklist exist. `opencode-qa-pm`
+round 6 run 51197238008 (head `7f5fc1b`) completed success; round 7 is run
+51462548602 (head `2ddf1ad`). Latest real `android-build` run remains
+50507680902 (head `4ee7d72`, success via log-verified honest "Android scaffold
+NOT created yet" `::warning::`); doc-only audit commits do not trigger new
+runs. P1-bug #9 fix still intact in `opencode-qa-pm.yml` (run context →
+`/tmp/audit/run-context.md`, auditor summary only read/preserved, whole
+`/tmp/audit/` uploaded); #9 stays closed/verified. Labels P0-blocker/P1-bug/
+P2-gap all exist. Lie-hunt grep: 0 app-code hits (no app code exists); no
+empty catch blocks, dead `onClick = {}`, fake tests, or Thread.sleep in repo
+code. All open issues #1–#8 re-checked against code and remain accurate; added
+a clarifying comment on #8 correcting its "100+ test files" figure to the
+measured 94 (90 `*.test.ts`). No issues created or closed — #1–#8 remain open.
+
 ## Build/Test Status
 
 - `./gradlew test` — NOT RUNNABLE YET: no Android scaffold (no `gradlew`,
-  verified 2026-12-22T23:26Z).
+  verified 2026-12-23T23:23Z).
 - `./gradlew assembleDebug` — NOT RUNNABLE YET.
 - `android-build.yml` — active on every push/PR; latest real run 50507680902
   (head `4ee7d72`) passed only via the honest "Android scaffold NOT created
@@ -98,8 +117,8 @@ src/player" to the measured 25.
   doc-only commits.
 - `opencode-qa-pm.yml` — active nightly (00:00 IST) + on push + manual;
   runs keyless on the zen free tier. First full audit 50506859409 completed
-  2026-12-19; round 4 50684548234 and round 5 50939625303 completed success;
-  round 6 is run 51197238008 (head `7f5fc1b`).
+  2026-12-19; rounds 4–6 (50684548234, 50939625303, 51197238008) completed
+  success; round 7 is run 51462548602 (head `2ddf1ad`).
 
 ## Open Blockers
 
@@ -120,4 +139,4 @@ Then close issue #1 and mark Wave 0 items `[x]` only after the CI build passes.
 
 ## Last Updated UTC
 
-2026-12-22T23:26:00Z
+2026-12-23T23:23:41Z
