@@ -167,10 +167,29 @@ code. All open issues #1–#8 re-checked against code and remain accurate;
 clarifying comments on #5 (27→25 player files) and #8 (100+→94 tests) already
 present. No issues created or closed — #1–#8 remain open.
 
+Eleventh audit (2026-12-27T22:35Z): HEAD `32d30b2` (round-10 audit commit;
+no code commits since). Ground truth unchanged — 9 tracked files, 0
+`.kt/.kts/.gradle`, no `gradlew`, all 104 items still `[ ]` (0 `[x]`). Spec
+`/tmp/tsf-spec` v5.3.0 at HEAD `27bdc1f` re-verified: 156 src files, 94 test
+files (90 `*.test.ts`), 25 files in `src/player`, 12 screens + `navigation.ts`.
+Round 10 `opencode-qa-pm` run 52016364746 (head `4e5e8ac`) completed success,
+artifact `opencode-audit-logs` (43362 bytes) present; round 11 is run
+52181817168 (head `32d30b2`, in progress at audit time). Latest real
+`android-build` run remains 50507680902 (head `4ee7d72`, success via
+log-verified honest "Android scaffold NOT created yet" `::warning::`); doc-only
+audit commits do not trigger new runs. P1-bug #9 fix still intact in
+`opencode-qa-pm.yml` (run context → `/tmp/audit/run-context.md` line 173,
+auditor summary only read/preserved lines 210–214, whole `/tmp/audit/`
+uploaded lines 218–226); #9 remains closed/verified. Labels P0-blocker/P1-bug/
+P2-gap all exist. Lie-hunt grep: 0 app-code hits (no app code exists); no
+empty catch blocks, dead `onClick = {}`, fake tests, or Thread.sleep in repo
+code. All open issues #1–#8 re-checked against code and remain accurate. No
+issues created or closed — #1–#8 remain open.
+
 ## Build/Test Status
 
 - `./gradlew test` — NOT RUNNABLE YET: no Android scaffold (no `gradlew`,
-  verified 2026-12-26T22:14Z).
+  verified 2026-12-27T22:35Z).
 - `./gradlew assembleDebug` — NOT RUNNABLE YET.
 - `android-build.yml` — active on every push/PR; latest real run 50507680902
   (head `4ee7d72`) passed only via the honest "Android scaffold NOT created
@@ -184,7 +203,8 @@ present. No issues created or closed — #1–#8 remain open.
   2026-12-19; rounds 4–9 (50684548234, 50939625303, 51197238008, 51462548602,
   51683787178, 51861801334) completed success; round 7 artifact verified to contain the
   auditor summary + run context; round 9 artifact `opencode-audit-logs` present (35829 bytes);
-  round 10 is run 52016364746 (head `4e5e8ac`).
+  round 10 artifact `opencode-audit-logs` present (43362 bytes);
+  round 11 is run 52181817168 (head `32d30b2`).
 
 ## Open Blockers
 
@@ -205,4 +225,4 @@ Then close issue #1 and mark Wave 0 items `[x]` only after the CI build passes.
 
 ## Last Updated UTC
 
-2026-12-26T22:14:25Z
+2026-12-27T22:35:13Z
