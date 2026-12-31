@@ -243,27 +243,52 @@ against code and remain accurate (cosmetic body count nits only: #4 says 13
 Wave 3 items vs 12 actual, #8 says 17 Wave 7 items vs 18 actual; line ranges
 and substance correct). No issues created or closed — #1–#8 remain open.
 
+Fifteenth audit (2026-12-31T23:50Z): HEAD `9c146a6` (round-14 audit commit;
+no code commits since). Ground truth unchanged — 9 tracked doc/workflow/config
+files, 0 `.kt/.kts/.gradle`, no `gradlew`, clean tree, all 104 items still
+`[ ]` (0 `[x]`, independently recounted per wave: 6+13+9+12+17+8+21+18=104).
+Spec `/tmp/tsf-spec` v5.3.0 at HEAD `27bdc1f` re-verified: 156 src files, 94
+test files (90 `*.test.ts`), 25 files in `src/player`, 12 screens +
+`navigation.ts`; all concrete spec paths and glob patterns referenced by the
+checklist resolve (`fix_v521_waveA-D.test.ts` is shorthand for the four
+existing `fix_v521_wave{A..D}_locks.test.ts`). Round 14 `opencode-qa-pm` run
+52865567749 (head `69eb524`) completed success; round 15 is run 53057683256
+(head `9c146a6`, in progress at audit time). Latest real `android-build` run
+remains 50507680902 (head `4ee7d72`, success via log-reverified honest
+"Android scaffold NOT created yet" `::warning::`); doc-only audit commits do
+not trigger new runs. P1-bug #9 fix still intact in `opencode-qa-pm.yml` (run
+context → `/tmp/audit/run-context.md` line 173, auditor summary only
+read/preserved lines 210–213, whole `/tmp/audit/` uploaded line 218); #9
+remains closed/verified. Labels P0-blocker/P1-bug/P2-gap all exist. Lie-hunt
+grep: 0 app-code hits (no app code exists); no empty catch blocks, dead
+`onClick = {}`, fake tests, or Thread.sleep in repo code. All open issues
+#1–#8 re-checked against code and remain accurate. No issues created or
+closed — #1–#8 remain open.
+
 ## Build/Test Status
 
 - `./gradlew test` — NOT RUNNABLE YET: no Android scaffold (no `gradlew`,
-  verified 2026-12-30T23:54Z).
+  verified 2026-12-31T23:50Z).
 - `./gradlew assembleDebug` — NOT RUNNABLE YET.
 - `android-build.yml` — active on every push/PR; latest real run 50507680902
   (head `4ee7d72`) passed only via the honest "Android scaffold NOT created
-  yet" warning path (log-verified). No run exists for the round-2/3/4/5/6/7/8/9/10
+  yet" warning path (log-verified). No run exists for the round-2/3/4/5/6/7/8/9/10/11/12/13/14
   audit commits (`253e208`, `6c74142`, `cc25ead`, `7f5fc1b`, `2ddf1ad`, `6458445`,
-  `984aa3e`, this run) because pushes made with `GITHUB_TOKEN` do not trigger new workflow
+  `984aa3e`, `4e5e8ac`, `32d30b2`, `3d1cae5`, `dea8ff9`, `69eb524`, this run)
+  because pushes made with `GITHUB_TOKEN` do not trigger new workflow
   runs (documented GitHub no-recursion behavior); the audit workflow also
   `paths-ignore`s its own doc-only commits.
 - `opencode-qa-pm.yml` — active nightly (00:00 IST) + on push + manual;
   runs keyless on the zen free tier. First full audit 50506859409 completed
-  2026-12-19; rounds 4–9 (50684548234, 50939625303, 51197238008, 51462548602,
-  51683787178, 51861801334) completed success; round 7 artifact verified to contain the
+  2026-12-19; rounds 4–14 (50684548234, 50939625303, 51197238008, 51462548602,
+  51683787178, 51861801334, 52016364746, 52181817168, 52429713807, 52640213305,
+  52865567749) completed success; round 7 artifact verified to contain the
   auditor summary + run context; round 9 artifact `opencode-audit-logs` present (35829 bytes);
   round 10 artifact `opencode-audit-logs` present (43362 bytes);
   round 11 run 52181817168 completed success; round 12 run 52429713807
   completed success (`opencode-audit-logs`, 30017 bytes); round 13 run
-  52640213305 completed success; round 14 is run 52865567749 (head `69eb524`).
+  52640213305 completed success; round 14 run 52865567749 completed success;
+  round 15 is run 53057683256 (head `9c146a6`).
 
 ## Open Blockers
 
@@ -284,4 +309,4 @@ Then close issue #1 and mark Wave 0 items `[x]` only after the CI build passes.
 
 ## Last Updated UTC
 
-2026-12-30T23:54:19Z
+2026-12-31T23:50:11Z
